@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARCHIVO CERO • Investigación Algebraica</title>
+<style>
+:root{
+  --bg:#060a14; --panel:rgba(11,19,34,.94); --card:#101b2f; --line:#1f3558;
+  --cy:#00f0ff; --mg:#ff2a9d; --lm:#00ff88; --am:#ffc53d; --rd:#ff2a55;
+  --tx:#e6effa; --mut:#8fa8c7; --fs:100%;
+  --mono:ui-monospace,"Cascadia Mono","Consolas","Courier New",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{
+  margin:0;background:var(--bg);color:var(--tx);font-family:var(--sans);line-height:1.55;
+  min-height:100vh;overflow-x:hidden;position:relative;
+  background-image:
+    radial-gradient(circle at 12% 14%,rgba(0,240,255,.1) 0%,transparent 45%),
+    radial-gradient(circle at 88% 82%,rgba(0,255,136,.07) 0%,transparent 45%);
+}
+body.contrast{
+  --bg:#000;--panel:#000;--card:#000;--line:#fff;
+  --tx:#fff;--mut:#fff;--cy:#fff;--mg:#ff0;--lm:#0f0;--am:#ff0;--rd:#f44;
+}
+#bg-canvas,#fx-canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#bg-canvas{opacity:.14}
+#fx-canvas{opacity:.38}
+#scan{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(180deg,rgba(0,240,255,.025) 0 1px,transparent 1px 4px);
+}
+body.nomotion #scan,body.nomotion #bg-canvas,body.nomotion #fx-canvas{display:none}
+
+h1,h2,h3,h4,.mono{font-family:var(--mono);letter-spacing:.4px}
+h1{font-size:clamp(1.35rem,3.6vw,2.05rem);margin:.2em 0;color:#fff}
+h2{font-size:clamp(1.08rem,2.4vw,1.42rem);color:var(--cy);margin:.1em 0 .55em}
+h3{font-size:.98rem;color:var(--am);margin:.7em 0 .28em}
+
+.wrap{position:relative;z-index:5;max-width:1100px;margin:0 auto;padding:16px}
+.panel,.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;
+  backdrop-filter:blur(10px);box-shadow:0 16px 42px rgba(0,0,0,.5);
+}
+.card{padding:14px;border-radius:12px;background:var(--card)}
+.panel.cut{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+.tag{
+  display:inline-block;font-family:var(--mono);font-size:.7rem;padding:3px 10px;border-radius:99px;
+  border:1px solid var(--line);color:var(--cy);background:rgba(0,240,255,.09);font-weight:700;
+}
+.tag.lm{color:var(--lm);border-color:rgba(0,255,136,.35);background:rgba(0,255,136,.1)}
+.tag.mg{color:var(--mg);border-color:rgba(255,42,157,.4);background:rgba(255,42,157,.1)}
+.tag.am{color:var(--am);border-color:rgba(255,197,61,.4);background:rgba(255,197,61,.1)}
+.mut{color:var(--mut);font-size:.9rem}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(195px,1fr))}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{justify-content:space-between}
+
+/* HUD limpio */
+#hud{
+  position:sticky;top:0;z-index:40;
+  background:linear-gradient(180deg,rgba(6,10,20,.96),rgba(6,10,20,.88));
+  border-bottom:1px solid var(--line);backdrop-filter:blur(10px);
+}
+#hud .wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:9px 16px}
+.chip{
+  font-family:var(--mono);font-size:.76rem;padding:5px 10px;border:1px solid var(--line);
+  border-radius:8px;background:#08101e;white-space:nowrap;
+}
+.chip b{color:var(--cy)}
+.chip.pts b{color:var(--am)}
+.chip.life b{color:var(--rd)}
+.chip.streak b{color:var(--lm)}
+.chip.combo{border-color:var(--mg);color:var(--mg);animation:pulseCombo 1.2s infinite}
+@keyframes pulseCombo{50%{box-shadow:0 0 14px rgba(255,42,157,.45)}}
+body.nomotion .chip.combo{animation:none}
+
+/* Botones e inputs */
+.btn{
+  font-family:var(--mono);font-size:.83rem;cursor:pointer;padding:9px 15px;border-radius:9px;
+  border:1px solid var(--cy);background:rgba(0,240,255,.1);color:var(--cy);transition:.16s;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.btn:hover:not(:disabled){background:var(--cy);color:#04121a;box-shadow:0 0 18px rgba(0,240,255,.4)}
+.btn:focus-visible{outline:3px solid var(--am);outline-offset:2px}
+.btn.pri{background:var(--cy);color:#04121a;font-weight:700}
+.btn.mg{border-color:var(--mg);color:var(--mg);background:rgba(255,42,157,.12)}
+.btn.mg:hover:not(:disabled){background:var(--mg);color:#fff}
+.btn.lm{border-color:var(--lm);color:var(--lm);background:rgba(0,255,136,.12)}
+.btn.lm:hover:not(:disabled){background:var(--lm);color:#05180e}
+.btn.gh{border-color:var(--line);color:var(--mut);background:rgba(10,17,31,.65)}
+.btn.gh:hover:not(:disabled){border-color:var(--cy);color:#fff}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn.sm{padding:6px 10px;font-size:.73rem}
+
+input,select{
+  font-family:var(--mono);font-size:.88rem;padding:9px 11px;border-radius:8px;width:100%;
+  background:#08101c;color:var(--tx);border:1px solid var(--line);
+}
+input:focus,select:focus{outline:2px solid var(--cy);border-color:var(--cy)}
+label{font-family:var(--mono);font-size:.75rem;color:var(--mut);display:block;margin-bottom:4px}
+
+/* Pantallas */
+.screen{display:none;animation:fadeIn .25s ease}
+.screen.on{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+body.nomotion .screen{animation:none}
+
+/* Mapa interactivo + agente */
+.map-box{
+  background:linear-gradient(180deg,#08101e,#0c1628);border:1px solid var(--line);
+  border-radius:12px;padding:10px;margin-bottom:14px;overflow:hidden;
+}
+#mapSvg{width:100%;height:auto;display:block}
+.node circle.hit{cursor:pointer;transition:.2s}
+.node:not(.lock) circle.hit:hover{filter:drop-shadow(0 0 10px var(--cy))}
+.node.lock{opacity:.42}
+.node text{font-family:var(--mono);font-size:11px;fill:var(--tx);pointer-events:none}
+.node.done text{fill:var(--lm)}
+#agent{transition:transform .7s cubic-bezier(.34,1.56,.64,1)}
+body.nomotion #agent{transition:none}
+
+.areacard{
+  border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);
+  cursor:pointer;transition:.16s;
+}
+.areacard:hover{border-color:var(--cy);transform:translateY(-2px)}
+body.nomotion .areacard:hover{transform:none}
+.areacard.done{border-color:var(--lm);background:rgba(0,255,136,.06)}
+.bar{height:7px;border-radius:99px;background:#091221;overflow:hidden;margin-top:8px;border:1px solid rgba(31,53,88,.8)}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),var(--lm));transition:width .45s}
+
+/* Barra de ítems tácticos */
+.tools-bar{
+  display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  margin-top:14px;padding:10px 12px;border-radius:10px;
+  background:#08101c;border:1px solid var(--line);
+}
+
+/* Caso */
+#tbar{height:7px;background:#0a1322;border-radius:99px;overflow:hidden;margin:12px 0;border:1px solid var(--line)}
+#tfill{height:100%;width:100%;background:linear-gradient(90deg,var(--lm),var(--am),var(--rd));transition:width 1s linear}
+.story{
+  background:#0a1322;border-left:4px solid var(--am);border-radius:0 10px 10px 0;
+  padding:11px 14px;margin:10px 0;font-size:.93rem;color:var(--tx);
+}
+.prompt{
+  font-family:var(--mono);font-size:clamp(1.18rem,3vw,1.55rem);padding:16px 18px;border-radius:11px;
+  background:#08101c;border:1px solid var(--line);border-left:4px solid var(--cy);
+  margin:12px 0 14px;text-align:center;font-weight:700;color:#fff;
+}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.opt{
+  display:flex;gap:10px;align-items:center;text-align:left;font-family:var(--mono);font-size:.94rem;
+  padding:13px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+  color:var(--tx);cursor:pointer;transition:.15s;
+}
+.opt:hover:not(:disabled){border-color:var(--cy);background:#162742;transform:translateX(3px)}
+body.nomotion .opt:hover{transform:none}
+.opt kbd{
+  flex:0 0 25px;height:25px;display:grid;place-items:center;border-radius:6px;
+  background:#09111f;border:1px solid var(--line);color:var(--cy);font-size:.78rem;
+}
+.opt.ok{border-color:var(--lm);background:rgba(0,255,136,.16);color:var(--lm)}
+.opt.bad{border-color:var(--rd);background:rgba(255,42,85,.18);color:#ff9eb3;animation:shakeOpt .35s}
+.opt.gone{opacity:.22;pointer-events:none;text-decoration:line-through}
+@keyframes shakeOpt{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.fb{margin-top:14px;padding:14px;border-radius:10px;border:1px solid var(--line);background:#08101c}
+.fb.ok{border-color:var(--lm);background:rgba(0,255,136,.07)}
+.fb.bad{border-color:var(--rd);background:rgba(255,42,85,.08)}
+
+/* Alerta tipo hackeo */
+#breach{
+  position:fixed;inset:0;z-index:95;display:none;place-items:center;padding:18px;
+  background:radial-gradient(circle at 50% 40%,rgba(255,42,85,.26),rgba(5,2,9,.93) 72%);
+  backdrop-filter:blur(5px);
+}
+#breach.on{display:grid}
+#breach .panel{
+  background:#09050d;border:2px solid var(--rd);max-width:560px;width:100%;
+  box-shadow:0 0 50px rgba(255,42,85,.45);animation:hackShake .35s ease;
+}
+@keyframes hackShake{
+  0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}
+}
+body.nomotion #breach .panel{animation:none}
+.glitch{
+  font-family:var(--mono);font-size:clamp(1.1rem,3.4vw,1.55rem);font-weight:800;
+  color:#ff4d6d;text-shadow:2px 0 var(--cy),-2px 0 var(--mg);
+}
+body.nomotion .glitch{text-shadow:none}
+
+/* Modales */
+.modal{
+  position:fixed;inset:0;z-index:85;display:none;place-items:center;padding:16px;
+  background:rgba(3,6,12,.84);backdrop-filter:blur(5px);
+}
+.modal.on{display:grid}
+.modal .panel{max-width:640px;width:100%;max-height:88vh;overflow:auto;position:relative}
+.setrow{
+  display:flex;gap:12px;align-items:center;justify-content:space-between;
+  padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);
+}
+.badge{
+  display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;
+  border:1px solid var(--line);background:var(--card);font-size:.83rem;
+}
+.badge.off{opacity:.38;filter:grayscale(1)}
+.badge span.i{font-size:1.45rem}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:100;display:grid;gap:8px;pointer-events:none}
+.tst{
+  font-family:var(--mono);font-size:.83rem;padding:10px 15px;border-radius:9px;
+  border:1px solid var(--lm);background:#071810;color:var(--lm);box-shadow:0 8px 24px rgba(0,0,0,.6);
+}
+.tst.warn{border-color:var(--am);background:#1b1305;color:var(--am)}
+.tst.info{border-color:var(--cy);background:#05151e;color:var(--cy)}
+
+/* Certificado y tablas */
+#certBox{background:#fff;color:#111;border-radius:12px;padding:28px;border:6px double #0b3b5c}
+#certBox h2,#certBox h3{color:#0b3b5c;font-family:var(--mono)}
+#certBox .folio{font-family:var(--mono);font-size:.74rem;color:#555}
+#certBox .seal{
+  width:92px;height:92px;border-radius:50%;background:#0b3b5c;color:#fff;
+  display:grid;place-items:center;font-family:var(--mono);font-weight:700;text-align:center;font-size:.78rem;
+}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+th{font-family:var(--mono);color:var(--cy);font-size:.75rem}
+
+footer{
+  position:relative;z-index:5;text-align:center;padding:14px;font-size:.78rem;
+  color:var(--mut);border-top:1px solid var(--line);margin-top:24px;
+}
+
+@media print{
+  body>*{display:none!important}
+  #scr-cert{display:block!important}
+  #scr-cert .noprint{display:none!important}
+  #certBox{border:6px double #000;box-shadow:none}
+  body{background:#fff}
+}
+@media(max-width:600px){
+  .wrap{padding:10px}.panel{padding:14px}.chip{font-size:.7rem;padding:4px 7px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<canvas id="fx-canvas"></canvas>
+<div id="scan"></div>
+
+<header id="hud">
+  <div class="wrap">
+    <span class="chip">🕵️ <b id="hName">Agente</b></span>
+    <span class="chip">RANGO <b id="hRank">Recluta</b></span>
+    <span class="chip pts">PTS <b id="hPts">0</b></span>
+    <span class="chip life">VIDAS <b id="hLives">♥♥♥♥♥</b></span>
+    <span class="chip streak">RACHA <b id="hStreak">0</b>🔥</span>
+    <span class="chip combo" id="hCombo" style="display:none">COMBO x1</span>
+    <span class="chip">CASOS <b id="hDone">0/30</b></span>
+    <span style="flex:1"></span>
+    <button type="button" class="btn gh sm" onclick="open_('mBadges')">🏅 Logros</button>
+    <button type="button" class="btn gh sm" onclick="showStats()">📊 Informe</button>
+    <button type="button" class="btn gh sm" onclick="open_('mSet')">⚙️</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- INICIO -->
+  <section id="scr-boot" class="screen on">
+    <div class="panel cut">
+      <span class="tag lm">ODS 4: EDUCACIÓN DE CALIDAD • MAPA INTERACTIVO</span>
+      <h1>Archivo Cero: Investigación Algebraica</h1>
+      <p class="mut">Producto Académico N° 03 · Matemática Básica · 6 Áreas · 30 Ejercicios Simples · Bóveda Núcleo</p>
+      <p>
+        Avanza con tu agente por las <strong>6 áreas</strong> resolviendo <strong>30 ejercicios directos</strong>.
+        Al completar cada zona recibirás <strong>ítems tácticos gratuitos</strong>, <strong>+1 vida</strong> y <strong>+200 pts</strong>.
+        Si fallas, salta una <strong>alerta estilo hackeo</strong> con diagnóstico y pista.
+      </p>
+      <div class="grid g2" style="margin:16px 0">
+        <div>
+          <label for="iName">Nombre o equipo del agente</label>
+          <input id="iName" placeholder="Ej.: Agente Jaiden" maxlength="40">
+        </div>
+        <div>
+          <label for="iCourse">Curso / Sección</label>
+          <input id="iCourse" placeholder="Ej.: Matemática Básica" maxlength="40">
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn pri" onclick="startMission()">▶ Iniciar Misión</button>
+        <button type="button" class="btn mg" id="btnCont" style="display:none" onclick="resumeMission()">⏵ Continuar partida</button>
+        <button type="button" class="btn gh" onclick="open_('mRules')">📋 Reglas</button>
+      </div>
+      <div class="grid g3" style="margin-top:18px">
+        <div class="card">
+          <h3>🗺️ 6 Áreas · 30 Casos</h3>
+          <p class="mut">Lineales, inecuaciones, cuadráticas, valor absoluto, racionales y factorización.</p>
+        </div>
+        <div class="card">
+          <h3>🎁 Ítems por Zona</h3>
+          <p class="mut">Cada área completada te entrega ítems gratis (50/50, Pista, Congelar y Omitir).</p>
+        </div>
+        <div class="card">
+          <h3>🔓 Bóveda y Certificado</h3>
+          <p class="mut">Resuelve las 3 claves finales al completar los 30 casos para obtener tu certificado.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAPA + AGENTE -->
+  <section id="scr-map" class="screen">
+    <div class="panel cut">
+      <div class="row sp" style="margin-bottom:10px">
+        <h2>🗺️ Mapa de Despliegue del Agente</h2>
+        <div class="row">
+          <span class="tag" id="mapTag">ÁREA 01</span>
+          <button type="button" class="btn gh sm" onclick="demoVault()">🔓 Modo Demo: Bóveda</button>
+          <button type="button" class="btn gh sm" onclick="screen_('scr-boot')">🏠 Inicio</button>
+        </div>
+      </div>
+
+      <div class="map-box">
+        <svg id="mapSvg" viewBox="0 0 960 285" role="img" aria-label="Mapa de recorrido por las 6 áreas y la bóveda">
+          <polyline id="route" fill="none" stroke="#233b63" stroke-width="4" stroke-dasharray="9 7"/>
+          <g id="nodes"></g>
+          <g id="agent">
+            <circle r="15" fill="#00f0ff" opacity=".22"/>
+            <circle r="8" fill="#00f0ff"/>
+            <text y="-20" text-anchor="middle" font-size="16">🕵️</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="grid g3" id="areaCards"></div>
+
+      <div class="row" style="margin-top:16px">
+        <button type="button" class="btn pri" id="btnDeploy" onclick="deploy()">▶ Desplegar</button>
+        <button type="button" class="btn lm" onclick="training()">🏋️ Practicar fallados</button>
+        <button type="button" class="btn gh" onclick="showStats()">📊 Informe</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CASO -->
+  <section id="scr-case" class="screen">
+    <div class="panel cut">
+      <div class="row sp">
+        <div class="row">
+          <span class="tag" id="cArea">ÁREA 01</span>
+          <span class="tag" id="cNum">Caso 1/30</span>
+          <span class="tag" id="cTopic">Tema</span>
+          <span class="tag mg" id="cBoss" style="display:none">👑 RETO FINAL DE ÁREA</span>
+          <span class="tag am" id="cPrac" style="display:none">🏋️ REPASO</span>
+        </div>
+        <button type="button" class="btn gh sm" onclick="showMap()">🗺️ Mapa</button>
+      </div>
+
+      <div id="tbar"><div id="tfill"></div></div>
+      <div class="story" id="cStory"></div>
+      <div class="prompt" id="cPrompt"></div>
+      <div class="opts" id="cOpts" role="group" aria-label="Opciones de respuesta"></div>
+
+      <div class="tools-bar" aria-label="Ítems tácticos disponibles">
+        <span class="mut mono" style="font-size:.75rem;margin-right:4px">ÍTEMS:</span>
+        <button type="button" class="btn gh sm" id="pFifty" onclick="useItem('fifty')">🎯 50/50 (<b>0</b>)</button>
+        <button type="button" class="btn gh sm" id="pHint" onclick="useItem('hint')">💡 Pista (<b>0</b>)</button>
+        <button type="button" class="btn gh sm" id="pFreeze" onclick="useItem('freeze')">🧊 Congelar (<b>0</b>)</button>
+        <button type="button" class="btn gh sm" id="pSkip" onclick="useItem('skip')">⏭ Omitir (<b>0</b>)</button>
+      </div>
+
+      <div id="cFb" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- BÓVEDA FINAL -->
+  <section id="scr-vault" class="screen">
+    <div class="panel cut">
+      <span class="tag mg">ÁREA FINAL • BÓVEDA NÚCLEO</span>
+      <h2>🔓 Validación Forense Final</h2>
+      <p class="mut">Resuelve las 3 claves forenses para abrir la Bóveda y generar tu certificado.</p>
+      <div class="grid g3" id="vaultKeys" style="margin:14px 0"></div>
+      <div class="row">
+        <button type="button" class="btn mg" onclick="openVault()">🔓 Abrir Bóveda y Generar Certificado</button>
+        <button type="button" class="btn gh" onclick="showMap()">🗺️ Volver al mapa</button>
+      </div>
+      <div id="vaultFb" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- CERTIFICADO -->
+  <section id="scr-cert" class="screen">
+    <div class="row noprint" style="margin-bottom:12px">
+      <button type="button" class="btn pri" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+      <button type="button" class="btn gh" onclick="showStats()">📊 Informe</button>
+      <button type="button" class="btn mg" onclick="resetAll()">↻ Nueva partida</button>
+    </div>
+    <div id="certBox"></div>
+  </section>
+
+  <!-- INFORME -->
+  <section id="scr-stats" class="screen">
+    <div class="panel cut">
+      <div class="row sp">
+        <h2>📊 Informe de Dominio Algebraico</h2>
+        <button type="button" class="btn gh sm" onclick="showMap()">🗺️ Mapa</button>
+      </div>
+      <div id="statsBody"></div>
+    </div>
+  </section>
+</main>
+
+<!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+<div id="toast" aria-live="polite"></div>
+
+<!-- ALERTA TIPO HACKEO -->
+<div id="breach" role="dialog" aria-modal="true">
+  <div class="panel">
+    <div class="glitch">⚠ SYSTEM BREACH // ERR_ALGEBRA_0x4F</div>
+    <p class="mono" style="color:#ff8098;margin:6px 0 10px">FALLO DETECTADO // RESPUESTA RECHAZADA <b id="brLives"></b></p>
+    <div class="fb bad">
+      <h3 style="color:#ff8098;margin-top:0">🔍 Diagnóstico del fallo</h3>
+      <p id="brWhy" class="mono" style="margin:0 0 8px"></p>
+      <h3 style="color:var(--am)">🧭 Pista para corregir</h3>
+      <p id="brHint" class="mono mut" style="margin:0"></p>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="btn pri" onclick="purge()">↻ Purgar Alerta y Reintentar</button>
+      <button type="button" class="btn gh" onclick="showMap()">🗺️ Volver al mapa</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALES -->
+<div class="modal" id="mBadges">
+  <div class="panel">
+    <h2>🏅 Logros del Agente</h2>
+    <div class="grid g2" id="badgeList"></div>
+    <button type="button" class="btn gh" style="margin-top:12px" onclick="close_('mBadges')">Cerrar</button>
+  </div>
+</div>
+
+<div class="modal" id="mRules">
+  <div class="panel">
+    <h2>📋 Reglas y Recompensas por Zona</h2>
+    <ol class="mut" style="padding-left:18px;line-height:1.8">
+      <li>Avanza por <strong>6 áreas × 5 casos = 30 ejercicios simples</strong>.</li>
+      <li>Cada racha de 3 aciertos activa combos de puntos (<strong>x1.5</strong>, <strong>x2</strong>, <strong>x3</strong>).</li>
+      <li>Al completar cada zona recibes automáticamente <strong>+1 ♥</strong>, <strong>+200 pts</strong> e <strong>ítems tácticos gratis</strong>.</li>
+      <li>Si fallas, salta la <strong>alerta de hackeo</strong> con pista y pierdes 1 vida.</li>
+      <li>Al terminar las 6 áreas se abre la <strong>Bóveda Núcleo</strong> y tu <strong>Certificado</strong>.</li>
+    </ol>
+    <button type="button" class="btn pri" onclick="close_('mRules')">Entendido</button>
+  </div>
+</div>
+
+<div class="modal" id="mSet">
+  <div class="panel">
+    <h2>⚙️ Ajustes y Accesibilidad</h2>
+    <div class="grid g2">
+      <div class="setrow"><span>🔊 Sonido</span><button type="button" class="btn sm" id="tSound" onclick="tog('sound')">ON</button></div>
+      <div class="setrow"><span>✨ Efectos visuales</span><button type="button" class="btn sm" id="tMotion" onclick="tog('motion')">ON</button></div>
+      <div class="setrow"><span>🌗 Alto contraste</span><button type="button" class="btn sm" id="tContrast" onclick="tog('contrast')">OFF</button></div>
+      <div class="setrow"><span>⏱️ Temporizador</span><button type="button" class="btn sm" id="tTimer" onclick="tog('timerOn')">ON</button></div>
+      <div class="setrow" style="grid-column:1/-1">
+        <span>🔤 Tamaño de texto</span>
+        <span class="row" style="gap:6px">
+          <button type="button" class="btn sm" onclick="fs(-10)">A−</button>
+          <button type="button" class="btn sm" onclick="fs(10)">A+</button>
+        </span>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button type="button" class="btn gh" onclick="close_('mSet')">Cerrar</button>
+      <button type="button" class="btn mg" onclick="resetAll()">🗑️ Reiniciar partida</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="mReward">
+  <div class="panel">
+    <h2 id="rwTitle">🎉 Área completada</h2>
+    <div id="rwBody"></div>
+    <button type="button" class="btn pri" style="margin-top:12px" onclick="close_('mReward')">Continuar</button>
+  </div>
+</div>
+
+<footer>
+  Producto Académico N° 03 • Matemática Básica • Archivo Cero • ODS 4: Educación de Calidad
+</footer>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const R = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const sh = a => {
+  const arr = [...a];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = R(0, i);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+const esc = s => String(s)
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;');
+
+const AREAS = [
+  { n: 'RECEPCIÓN', t: 'Ecuaciones lineales', i: '📥', gift: { fifty: 1, hint: 1, freeze: 0, skip: 0 }, giftText: '+1 🎯 50/50 · +1 💡 Pista' },
+  { n: 'SENSORES', t: 'Inecuaciones lineales', i: '📡', gift: { fifty: 0, hint: 1, freeze: 1, skip: 0 }, giftText: '+1 💡 Pista · +1 🧊 Congelar' },
+  { n: 'BALÍSTICA', t: 'Ecuaciones cuadráticas', i: '🎯', gift: { fifty: 1, hint: 0, freeze: 1, skip: 0 }, giftText: '+1 🎯 50/50 · +1 🧊 Congelar' },
+  { n: 'TOLERANCIAS', t: 'Valor absoluto', i: '📏', gift: { fifty: 1, hint: 1, freeze: 0, skip: 0 }, giftText: '+1 🎯 50/50 · +1 💡 Pista' },
+  { n: 'PROPORCIONES', t: 'Expresiones racionales', i: '⚖️', gift: { fifty: 0, hint: 1, freeze: 1, skip: 1 }, giftText: '+1 💡 Pista · +1 🧊 Congelar · +1 ⏭ Omitir' },
+  { n: 'ESTRUCTURAL', t: 'Polinomios y factorización', i: '🏗️', gift: { fifty: 1, hint: 1, freeze: 1, skip: 1 }, giftText: 'Kit completo de ítems para la Bóveda' }
+];
+
+/* 30 EJERCICIOS SIMPLES Y DIRECTOS (5 POR ÁREA) */
+const CASES = [
+  // ÁREA 1: Ecuaciones lineales
+  { area: 0, story: "Caso 01: Ingreso fijo de 15 más 15 por turno igual a 60. Halla x.", eq: "15x + 15 = 60", opts: ["x = 3", "x = 4", "x = -3", "x = 5"], ans: 0, hint: "Resta 15 a 60 (queda 45) y divide entre 15.", exp: "15x = 45 → x = 3.", why: "Revisa la resta inicial: 60 - 15 = 45, y luego 45 / 15 = 3." },
+  { area: 0, story: "Caso 02: El registro indica 3x + 6 = 15. Determina x.", eq: "3x + 6 = 15", opts: ["x = 7", "x = 3", "x = -3", "x = 9"], ans: 1, hint: "Resta 6 a 15 (queda 9) y divide entre 3.", exp: "3x = 9 → x = 3.", why: "Al pasar +6 al otro lado pasa restando: 15 - 6 = 9." },
+  { area: 0, story: "Caso 03: El ingreso modelado cumple 6x + 30 = 150. Calcula x.", eq: "6x + 30 = 150", opts: ["x = 25", "x = 15", "x = 20", "x = 30"], ans: 2, hint: "Resta 30 a 150 (queda 120) y divide entre 6.", exp: "6x = 120 → x = 20.", why: "150 - 30 = 120; luego divide 120 entre 6." },
+  { area: 0, story: "Caso 04: En inventario se cumple 4x - 8 = 20. Halla x.", eq: "4x - 8 = 20", opts: ["x = 3", "x = 5", "x = 6", "x = 7"], ans: 3, hint: "Suma 8 a 20 (queda 28) y divide entre 4.", exp: "4x = 28 → x = 7.", why: "El -8 pasa sumando al otro lado: 20 + 8 = 28." },
+  { area: 0, story: "Caso 05 (Reto de Área): El conteo de lotes satisface 5x + 25 = 100. Halla x.", eq: "5x + 25 = 100", opts: ["x = 15", "x = 20", "x = 25", "x = 10"], ans: 0, hint: "Resta 25 a 100 (queda 75) y divide entre 5.", exp: "5x = 75 → x = 15.", why: "100 - 25 = 75; 75 dividido entre 5 es 15." },
+
+  // ÁREA 2: Inecuaciones lineales
+  { area: 1, story: "Caso 06: El sensor indica -15x ≤ 30. Determina el intervalo de x.", eq: "-15x ≤ 30", opts: ["x ≤ -2", "x ≥ -2", "x ≥ 2", "x ≤ 2"], ans: 1, hint: "Dividir entre -15 invierte el signo ≤ a ≥.", exp: "x ≥ -2.", why: "Al dividir entre un número negativo (-15), el símbolo ≤ cambia a ≥." },
+  { area: 1, story: "Caso 07: Condición operativa: x + 3 > 7. Halla x.", eq: "x + 3 > 7", opts: ["x > 10", "x < 4", "x > 4", "x ≥ 4"], ans: 2, hint: "Resta 3 en ambos lados y conserva el signo >.", exp: "x > 4.", why: "7 - 3 = 4, y el símbolo > se mantiene igual." },
+  { area: 1, story: "Caso 08: Control de flujo: 2x + 3 > 7. Resuelve para x.", eq: "2x + 3 > 7", opts: ["x > 2", "x < 2", "x ≥ 2", "x > 5"], ans: 0, hint: "2x > 4 → divide entre 2.", exp: "x > 2.", why: "Primero resta 3 (queda 2x > 4) y divide entre 2." },
+  { area: 1, story: "Caso 09: Límite de carga: x + 30 ≤ 45. Halla la solución.", eq: "x + 30 ≤ 45", opts: ["x ≥ 15", "x ≤ 75", "x ≤ 15", "x < 15"], ans: 2, hint: "Resta 30 a 45 y conserva ≤.", exp: "x ≤ 15.", why: "45 - 30 = 15, manteniendo ≤." },
+  { area: 1, story: "Caso 10 (Reto de Área): Desigualdad con coeficiente negativo: -4x > 16.", eq: "-4x > 16", opts: ["x > -4", "x < 4", "x ≥ -4", "x < -4"], ans: 3, hint: "Al dividir entre -4, > cambia a <.", exp: "x < -4.", why: "Dividir por -4 invierte > a <, y 16 / (-4) = -4." },
+
+  // ÁREA 3: Ecuaciones cuadráticas
+  { area: 2, story: "Caso 11: Calibración cuadrática: x² = 1600. Halla x.", eq: "x² = 1600", opts: ["Solo x = 40", "x = 40 y x = -40", "Solo x = -40", "x = 800 y x = -800"], ans: 1, hint: "Considera tanto la raíz positiva como la negativa.", exp: "x = 40 y x = -40.", why: "Tanto 40² como (-40)² dan 1600." },
+  { area: 2, story: "Caso 12: Lectura del laboratorio: x² = 484. Indica las soluciones.", eq: "x² = 484", opts: ["x = 22 y x = -22", "Solo x = 22", "x = 242 y x = -242", "Solo x = -22"], ans: 0, hint: "22² = 484 y (-22)² = 484.", exp: "x = 22 y x = -22.", why: "Una ecuación x² = k (k > 0) siempre tiene dos raíces: +√k y -√k." },
+  { area: 2, story: "Caso 13: Modelo de energía: x² = 4900. Encuentra x.", eq: "x² = 4900", opts: ["Solo x = 70", "x = 700 y x = -700", "x = 70 y x = -70", "Solo x = -70"], ans: 2, hint: "√4900 = 70, con signos + y -.", exp: "x = 70 y x = -70.", why: "70 × 70 = 4900, pero no olvides la raíz negativa -70." },
+  { area: 2, story: "Caso 14: Factoriza y resuelve x² - 5x + 6 = 0.", eq: "x² - 5x + 6 = 0", opts: ["x = -2 y x = -3", "x = 2 y x = 3", "x = 6 y x = -1", "x = 5 y x = 1"], ans: 1, hint: "Factoriza como (x - 2)(x - 3) = 0.", exp: "x = 2 y x = 3.", why: "De (x - 2)(x - 3) = 0 se despeja x = 2 y x = 3." },
+  { area: 2, story: "Caso 15 (Reto de Área): Resuelve la ecuación x² - 9 = 0.", eq: "x² - 9 = 0", opts: ["Solo x = 3", "x = 9 y x = -9", "Solo x = -3", "x = 3 y x = -3"], ans: 3, hint: "Diferencia de cuadrados: (x - 3)(x + 3) = 0.", exp: "x = 3 y x = -3.", why: "x² = 9 tiene dos soluciones reales: 3 y -3." },
+
+  // ÁREA 4: Valor absoluto
+  { area: 3, story: "Caso 16: Tolerancia respecto a 25: |x - 25| = 5. Halla x.", eq: "|x - 25| = 5", opts: ["x = 30 y x = 20", "x = 30 y x = -20", "Solo x = 30", "x = 25 y x = -5"], ans: 0, hint: "Plantea x - 25 = 5 y x - 25 = -5.", exp: "x = 30 y x = 20.", why: "25 + 5 = 30 y 25 - 5 = 20." },
+  { area: 3, story: "Caso 17: Punto de control: |x - 3| = 5. Determina x.", eq: "|x - 3| = 5", opts: ["x = 8 y x = 2", "x = 8 y x = -2", "Solo x = 8", "x = -8 y x = 2"], ans: 1, hint: "x - 3 = 5 → 8; x - 3 = -5 → -2.", exp: "x = 8 y x = -2.", why: "De x - 3 = -5 se obtiene x = -5 + 3 = -2." },
+  { area: 3, story: "Caso 18: Intervalo de |x| < 3.", eq: "|x| < 3", opts: ["x < -3 o x > 3", "x > 3", "-3 < x < 3", "0 < x < 3"], ans: 2, hint: "|x| < a equivale al intervalo -a < x < a.", exp: "-3 < x < 3.", why: "Los números cuya distancia al 0 es menor que 3 están entre -3 y 3." },
+  { area: 3, story: "Caso 19: Resuelve |2x| = 10.", eq: "|2x| = 10", opts: ["Solo x = 5", "x = 10 y x = -10", "x = 20 y x = -20", "x = 5 y x = -5"], ans: 3, hint: "2x = 10 o 2x = -10.", exp: "x = 5 y x = -5.", why: "Divide tanto 10 como -10 entre 2." },
+  { area: 3, story: "Caso 20 (Reto de Área): Resuelve |x + 4| = 6.", eq: "|x + 4| = 6", opts: ["x = 2 y x = -10", "x = 10 y x = -2", "x = 2 y x = 10", "Solo x = 2"], ans: 0, hint: "x + 4 = 6 → 2; x + 4 = -6 → -10.", exp: "x = 2 y x = -10.", why: "En el segundo caso: -6 - 4 = -10." },
+
+  // ÁREA 5: Expresiones racionales
+  { area: 4, story: "Caso 21: En (x² - 9) / (x - 3), ¿qué valor está excluido del dominio?", eq: "(x² - 9) / (x - 3)", opts: ["x = -3", "x = 3", "x = 0", "x = 9"], ans: 1, hint: "El denominador no puede ser cero: x - 3 ≠ 0.", exp: "x ≠ 3.", why: "Si x = 3, el denominador x - 3 se hace 0 (división indefinida)." },
+  { area: 4, story: "Caso 22: Simplifica (x² - 16) / (x - 4) para x ≠ 4.", eq: "(x² - 16) / (x - 4)", opts: ["x - 4", "x² - 4", "x + 4", "4x"], ans: 2, hint: "Factoriza x² - 16 = (x - 4)(x + 4) y simplifica.", exp: "x + 4.", why: "Al cancelar (x - 4) arriba y abajo queda x + 4." },
+  { area: 4, story: "Caso 23: Resuelve 12 / x = 4 (con x ≠ 0).", eq: "12 / x = 4", opts: ["x = 3", "x = 48", "x = 8", "x = -3"], ans: 0, hint: "12 = 4x → x = 12 / 4.", exp: "x = 3.", why: "12 dividido entre 3 es igual a 4." },
+  { area: 4, story: "Caso 24: ¿Dónde se indefine (2x + 1) / (x + 7)?", eq: "(2x + 1) / (x + 7)", opts: ["x = 7", "x = -1/2", "x = -7", "x = 0"], ans: 2, hint: "Iguala el denominador a cero: x + 7 = 0.", exp: "x = -7.", why: "El denominador x + 7 vale cero cuando x = -7." },
+  { area: 4, story: "Caso 25 (Reto de Área): Resuelve (x + 2) / 5 = 3.", eq: "(x + 2) / 5 = 3", opts: ["x = 1", "x = 17", "x = 13", "x = 7"], ans: 2, hint: "Multiplica 3 × 5 = 15 y luego resta 2.", exp: "x = 13.", why: "x + 2 = 15 → x = 15 - 2 = 13." },
+
+  // ÁREA 6: Polinomios y factorización
+  { area: 5, story: "Caso 26: Factoriza por factor común: 6x² + 9x.", eq: "6x² + 9x", opts: ["3x(2x + 3)", "3(2x² + 9x)", "x(6x + 9)", "6x(x + 3)"], ans: 0, hint: "El factor común numérico es 3 y el literal es x.", exp: "3x(2x + 3).", why: "3x · 2x = 6x² y 3x · 3 = 9x." },
+  { area: 5, story: "Caso 27: Factoriza el trinomio x² + 10x + 25.", eq: "x² + 10x + 25", opts: ["(x + 5)(x - 5)", "(x + 5)²", "(x + 25)(x + 1)", "(x - 5)²"], ans: 1, hint: "Es un trinomio cuadrado perfecto: (x + 5)².", exp: "(x + 5)².", why: "5 + 5 = 10 y 5 × 5 = 25." },
+  { area: 5, story: "Caso 28: Evalúa P(2) en P(x) = 2x² - 3x + 1.", eq: "P(2) = 2(2)² - 3(2) + 1", opts: ["1", "3", "5", "7"], ans: 1, hint: "2(4) - 6 + 1 = 8 - 6 + 1.", exp: "3.", why: "8 - 6 + 1 = 3." },
+  { area: 5, story: "Caso 29: Factoriza 4x² - 25.", eq: "4x² - 25", opts: ["(2x - 5)²", "(4x - 5)(x + 5)", "(2x - 5)(2x + 5)", "(2x + 5)²"], ans: 2, hint: "Diferencia de cuadrados: (2x)² - 5².", exp: "(2x - 5)(2x + 5).", why: "a² - b² = (a - b)(a + b) con a = 2x y b = 5." },
+  { area: 5, story: "Caso 30 (Reto Final antes de la Bóveda): Factoriza x² + 2x - 15.", eq: "x² + 2x - 15", opts: ["(x + 3)(x - 5)", "(x - 3)(x - 5)", "(x + 15)(x - 1)", "(x + 5)(x - 3)"], ans: 3, hint: "Dos números que multiplicados den -15 y sumados den +2: +5 y -3.", exp: "(x + 5)(x - 3).", why: "5 × (-3) = -15 y 5 + (-3) = +2." }
+];
+
+const NODES = [[75, 225], [215, 105], [355, 225], [495, 105], [635, 225], [775, 105], [895, 215]];
+const RANKS = [[0, 'Recluta'], [400, 'Analista'], [1000, 'Agente'], [1900, 'Investigador'], [3000, 'Especialista'], [4500, 'Forense'], [6500, 'LEYENDA']];
+const BADGES = [
+  { id: 'first', i: '🎯', n: 'Primer Caso', d: 'Resuelve tu primer caso' },
+  { id: 's3', i: '🔥', n: 'Racha 3', d: '3 aciertos seguidos' },
+  { id: 's5', i: '⚡', n: 'Racha 5', d: '5 aciertos seguidos' },
+  { id: 's10', i: '🌟', n: 'Imparable', d: '10 aciertos seguidos' },
+  { id: 'fast', i: '🚀', n: 'Velocista', d: 'Resuelve un caso en < 12 s' },
+  { id: 'perfect', i: '💎', n: 'Área Limpia', d: 'Cierra un área sin fallos' },
+  { id: 'boss', i: '👑', n: 'Reto Superado', d: 'Completa el 5.º caso de un área' },
+  { id: 'allboss', i: '🏆', n: 'Seis Coronas', d: 'Completa las 6 áreas' },
+  { id: 'rich', i: '💰', n: 'Acumulador', d: 'Alcanza 1200 pts' },
+  { id: 'zone', i: '🎁', n: 'Explorador', d: 'Completa tu primera zona' },
+  { id: 'surv', i: '🛡️', n: 'Superviviente', d: 'Cierra un área con 1 vida' },
+  { id: 'vault', i: '🔓', n: 'Bóveda Abierta', d: 'Abre la Bóveda Núcleo' }
+];
+
+const KEY = 'archivoCero_limpio_v4';
+let S = null;
+let CUR_IDX = 0;
+let TMR = null;
+let tLeft = 60;
+let frozen = false;
+let locked = false;
+let qStart = 0;
+let areaFails = 0;
+let practiceQueue = null;
+let activeCase = null;
+let AC = null;
+
+function fresh() {
+  return {
+    name: 'Agente', course: 'Matemática Básica', pts: 0, xp: 0, lives: 5, max: 5,
+    streak: 0, best: 0, solved: Array(30).fill(false), areaRewarded: Array(6).fill(false),
+    items: { fifty: 2, hint: 2, freeze: 1, skip: 1 },
+    badges: [], stats: { 0: { n: 0, ok: 0 }, 1: { n: 0, ok: 0 }, 2: { n: 0, ok: 0 }, 3: { n: 0, ok: 0 }, 4: { n: 0, ok: 0 }, 5: { n: 0, ok: 0 } },
+    wrong: [], areaPerfectFlag: true,
+    sound: true, motion: true, contrast: false, timerOn: true, fs: 100,
+    started: false, vaultOpen: false, times: []
+  };
+}
+
+function save() {
+  if (!S) return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+}
+
+function load() {
+  try {
+    const r = localStorage.getItem(KEY);
+    return r ? JSON.parse(r) : null;
+  } catch (e) { return null; }
+}
+
+function beep(f, d, type = 'triangle', vol = .06) {
+  if (!S || !S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = vol;
+    o.connect(g); g.connect(AC.destination);
+    o.start(); g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d);
+    o.stop(AC.currentTime + d);
+  } catch (e) {}
+}
+
+const sfx = {
+  ok: () => { beep(740, .08); setTimeout(() => beep(1080, .13), 85); },
+  bad: () => { beep(180, .2, 'sawtooth', .08); setTimeout(() => beep(115, .28, 'sawtooth', .08), 130); },
+  lvl: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .13, 'triangle'), i * 85)); }
+};
+
+(function () {
+  const c1 = $('#bg-canvas'), x1 = c1 ? c1.getContext('2d') : null;
+  const c2 = $('#fx-canvas'), x2 = c2 ? c2.getContext('2d') : null;
+  if (!x1 || !x2) return;
+  let w = 0, h = 0, drops = [], pts = [];
+  const chars = '01+-=×÷∑√<>[]{}';
+  function rs() {
+    w = c1.width = c2.width = innerWidth;
+    h = c1.height = c2.height = innerHeight;
+    drops = Array(Math.max(1, Math.floor(w / 18))).fill(1);
+    pts = Array.from({ length: Math.min(40, Math.round(w / 30)) }, () => ({
+      x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3, r: Math.random() * 1.8 + .5
+    }));
+  }
+  rs();
+  addEventListener('resize', rs);
+  function loop() {
+    if (S && S.motion) {
+      x1.fillStyle = 'rgba(6,10,20,.12)'; x1.fillRect(0, 0, w, h);
+      x1.fillStyle = '#00f0ff'; x1.font = '13px monospace';
+      for (let i = 0; i < drops.length; i++) {
+        x1.fillText(chars[R(0, chars.length - 1)], i * 18, drops[i] * 18);
+        if (drops[i] * 18 > h && Math.random() > .975) drops[i] = 0;
+        drops[i]++;
+      }
+      x2.clearRect(0, 0, w, h);
+      pts.forEach(p => {
+        p.x = (p.x + p.vx + w) % w; p.y = (p.y + p.vy + h) % h;
+        x2.fillStyle = 'rgba(0,240,255,.5)'; x2.beginPath(); x2.arc(p.x, p.y, p.r, 0, Math.PI * 2); x2.fill();
+      });
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+function screen_(id) {
+  $$('.screen').forEach(s => s.classList.remove('on'));
+  const el = $('#' + id);
+  if (el) el.classList.add('on');
+  scrollTo({ top: 0, behavior: S && S.motion ? 'smooth' : 'auto' });
+}
+
+function open_(id) {
+  const el = $('#' + id);
+  if (!el) return;
+  el.classList.add('on');
+  if (id === 'mBadges') renderBadges();
+  if (id === 'mSet') renderSet();
+}
+
+function close_(id) {
+  const el = $('#' + id);
+  if (el) el.classList.remove('on');
+}
+
+function toast(msg, kind = '') {
+  const box = $('#toast');
+  if (!box) return;
+  const d = document.createElement('div');
+  d.className = 'tst ' + kind;
+  d.textContent = msg;
+  box.append(d);
+  setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 280); }, 2500);
+}
+
+function doneCount() { return S.solved.filter(Boolean).length; }
+function nextUnsolvedIndex() { const idx = S.solved.findIndex(v => !v); return idx === -1 ? 0 : idx; }
+function rank() { let r = 'Recluta'; RANKS.forEach(([p, n]) => { if (S.xp >= p) r = n; }); return r; }
+function combo() { return S.streak >= 10 ? 3 : S.streak >= 6 ? 2 : S.streak >= 3 ? 1.5 : 1; }
+
+function hud() {
+  if (!S) return;
+  $('#hName').textContent = S.name || 'Agente';
+  $('#hRank').textContent = rank();
+  $('#hPts').textContent = S.pts;
+  $('#hLives').textContent = '♥'.repeat(Math.max(0, S.lives)) + '·'.repeat(Math.max(0, S.max - S.lives));
+  $('#hStreak').textContent = S.streak;
+  $('#hDone').textContent = doneCount() + '/30';
+  const cb = combo();
+  $('#hCombo').style.display = cb > 1 ? '' : 'none';
+  $('#hCombo').textContent = 'COMBO x' + cb;
+  ['fifty', 'hint', 'freeze', 'skip'].forEach(k => {
+    const b = $('#p' + k[0].toUpperCase() + k.slice(1));
+    if (b) { b.querySelector('b').textContent = S.items[k]; b.disabled = S.items[k] <= 0 || locked; }
+  });
+  save();
+}
+
+function fs(d) { S.fs = Math.min(140, Math.max(85, S.fs + d)); document.documentElement.style.setProperty('--fs', S.fs + '%'); save(); }
+function tog(k) { S[k] = !S[k]; applyPrefs(); renderSet(); hud(); }
+function applyPrefs() {
+  document.body.classList.toggle('nomotion', !S.motion);
+  document.body.classList.toggle('contrast', S.contrast);
+  document.documentElement.style.setProperty('--fs', S.fs + '%');
+}
+function renderSet() {
+  const m = { sound: 'tSound', motion: 'tMotion', contrast: 'tContrast', timerOn: 'tTimer' };
+  Object.entries(m).forEach(([k, id]) => {
+    const b = $('#' + id);
+    if (b) { b.textContent = S[k] ? 'ON' : 'OFF'; b.className = 'btn sm ' + (S[k] ? 'lm' : 'gh'); }
+  });
+}
+
+function startMission() {
+  const n = $('#iName').value.trim(), c = $('#iCourse').value.trim();
+  const prefs = S ? { sound: S.sound, motion: S.motion, contrast: S.contrast, timerOn: S.timerOn, fs: S.fs } : {};
+  S = Object.assign(fresh(), prefs);
+  S.name = n || 'Agente';
+  S.course = c || 'Matemática Básica';
+  S.started = true;
+  areaFails = 0;
+  S.areaPerfectFlag = true;
+  applyPrefs();
+  hud();
+  sfx.lvl();
+  showMap();
+  toast('🚀 Misión iniciada con ítems tácticos listos', 'info');
+}
+
+function resumeMission() {
+  applyPrefs();
+  hud();
+  S.vaultOpen ? showCert() : showMap();
+  toast('⏵ Partida restaurada', 'info');
+}
+
+function resetAll() {
+  if (!confirm('¿Reiniciar progreso, vidas y puntos?')) return;
+  localStorage.removeItem(KEY);
+  location.reload();
+}
+
+function showMap() {
+  clearInterval(TMR);
+  locked = false;
+  practiceQueue = null;
+  $('#route').setAttribute('points', NODES.map(p => p.join(',')).join(' '));
+  const g = $('#nodes');
+  g.innerHTML = '';
+  const totalDone = doneCount();
+  const nextIdx = nextUnsolvedIndex();
+  const currentArea = totalDone >= 30 ? 6 : CASES[nextIdx].area;
+
+  NODES.forEach((p, i) => {
+    const isV = i === 6;
+    const areaDoneCount = isV ? 0 : S.solved.slice(i * 5, i * 5 + 5).filter(Boolean).length;
+    const done = isV ? S.vaultOpen : (areaDoneCount === 5);
+    const cur = !isV && i === currentArea && totalDone < 30;
+    const lock = isV ? totalDone < 30 : false;
+    const col = done ? '#00ff88' : cur ? '#00f0ff' : '#2a4470';
+    g.insertAdjacentHTML('beforeend', `
+      <g class="node ${done ? 'done' : ''} ${lock ? 'lock' : ''}" data-i="${i}">
+        <circle class="hit" cx="${p[0]}" cy="${p[1]}" r="25" fill="#0c1526" stroke="${col}" stroke-width="3"/>
+        <text x="${p[0]}" y="${p[1] + 6}" text-anchor="middle" font-size="16">${isV ? '🔓' : AREAS[i].i}</text>
+        <text x="${p[0]}" y="${p[1] + 44}" text-anchor="middle" font-weight="bold">${isV ? 'BÓVEDA' : `ÁREA 0${i + 1}`}</text>
+        <text x="${p[0]}" y="${p[1] + 59}" text-anchor="middle" fill="#8fa8c7">${isV ? (totalDone < 30 ? '🔒 30 casos' : '✅ Lista') : `${areaDoneCount}/5`}</text>
+      </g>`);
+  });
+
+  $$('#nodes .node').forEach(n => n.addEventListener('click', () => {
+    const i = +n.dataset.i;
+    if (i === 6) { doneCount() >= 30 ? showVault() : toast('🔒 Completa los 30 casos para abrir la Bóveda', 'warn'); return; }
+    openArea(i);
+  }));
+
+  const p = NODES[currentArea];
+  $('#agent').setAttribute('transform', `translate(${p[0]},${p[1]})`);
+  $('#mapTag').textContent = totalDone >= 30 ? 'BÓVEDA LISTA' : 'ÁREA 0' + (currentArea + 1) + ' · ' + AREAS[currentArea].n;
+
+  $('#areaCards').innerHTML = AREAS.map((a, i) => {
+    const d = S.solved.slice(i * 5, i * 5 + 5).filter(Boolean).length;
+    return `<div class="areacard ${d === 5 ? 'done' : ''}" onclick="openArea(${i})">
+      <div class="row sp"><b class="mono">${a.i} 0${i + 1} · ${a.n}</b><span class="mono mut">${d}/5</span></div>
+      <div class="mut">${a.t}</div>
+      <div class="mut" style="font-size:.76rem;color:var(--am);margin-top:4px">🎁 ${a.giftText}</div>
+      <div class="bar"><i style="width:${d * 20}%"></i></div>
+    </div>`;
+  }).join('');
+
+  const b = $('#btnDeploy');
+  b.textContent = totalDone >= 30 ? '🔓 Ir a la Bóveda Núcleo' : `▶ Desplegar al caso ${nextIdx + 1} (${AREAS[CASES[nextIdx].area].n})`;
+  b.onclick = totalDone >= 30 ? showVault : deploy;
+  hud();
+  screen_('scr-map');
+}
+
+function openArea(areaId) {
+  const firstUnsolved = [0, 1, 2, 3, 4].map(k => areaId * 5 + k).find(idx => !S.solved[idx]);
+  startCase(firstUnsolved !== undefined ? firstUnsolved : areaId * 5);
+}
+
+function deploy() { startCase(nextUnsolvedIndex()); }
+function demoVault() { S.solved = Array(30).fill(true); save(); showVault(); }
+
+function startCase(idx) {
+  CUR_IDX = Math.max(0, Math.min(29, idx));
+  const raw = CASES[CUR_IDX];
+  const indexedOpts = raw.opts.map((text, i) => ({ t: text, ok: i === raw.ans }));
+  activeCase = {
+    idx: CUR_IDX,
+    area: raw.area,
+    boss: (CUR_IDX % 5 === 4),
+    story: raw.story,
+    eq: raw.eq,
+    okText: raw.opts[raw.ans],
+    opts: sh(indexedOpts),
+    hint: raw.hint,
+    exp: raw.exp,
+    why: raw.why
+  };
+
+  locked = false;
+  frozen = false;
+  $('#cArea').textContent = `ÁREA 0${activeCase.area + 1} · ${AREAS[activeCase.area].n}`;
+  $('#cNum').textContent = practiceQueue ? `Repaso ${practiceQueue.i + 1}/${practiceQueue.list.length}` : `Caso ${CUR_IDX + 1}/30`;
+  $('#cTopic').textContent = AREAS[activeCase.area].t;
+  $('#cBoss').style.display = activeCase.boss && !practiceQueue ? '' : 'none';
+  $('#cPrac').style.display = practiceQueue ? '' : 'none';
+  $('#cStory').textContent = activeCase.story;
+  $('#cPrompt').textContent = activeCase.eq;
+  $('#cOpts').innerHTML = activeCase.opts.map((o, i) =>
+    `<button type="button" class="opt" onclick="answer(${i})"><kbd>${i + 1}</kbd><span>${esc(o.t)}</span></button>`).join('');
+  $('#cFb').innerHTML = '';
+  delete $('#cFb').dataset.hint;
+
+  qStart = Date.now();
+  clearInterval(TMR);
+  const total = activeCase.boss ? 90 : 60;
+  tLeft = total;
+  $('#tbar').style.display = S.timerOn ? '' : 'none';
+  $('#tfill').style.width = '100%';
+  if (S.timerOn) {
+    TMR = setInterval(() => {
+      if (frozen || locked) return;
+      tLeft--;
+      $('#tfill').style.width = Math.max(0, tLeft / total * 100) + '%';
+      if (tLeft <= 0) { clearInterval(TMR); fail('Tiempo agotado: no se registró respuesta a tiempo.'); }
+    }, 1000);
+  }
+  hud();
+  screen_('scr-case');
+}
+
+function answer(i) {
+  if (locked) return;
+  const o = activeCase.opts[i];
+  if (!o) return;
+  locked = true;
+  clearInterval(TMR);
+  const el = $$('#cOpts .opt');
+  el.forEach(b => b.disabled = true);
+  el[i].classList.add(o.ok ? 'ok' : 'bad');
+  if (o.ok) {
+    onOk();
+  } else {
+    const ci = activeCase.opts.findIndex(x => x.ok);
+    if (ci >= 0) el[ci].classList.add('ok');
+    fail(activeCase.why);
+  }
+}
+
+function onOk() {
+  sfx.ok();
+  const secs = (Date.now() - qStart) / 1000;
+  S.times.push(secs);
+  if (!S.stats[activeCase.area]) S.stats[activeCase.area] = { n: 0, ok: 0 };
+  S.stats[activeCase.area].n++;
+  S.stats[activeCase.area].ok++;
+  S.streak++;
+  S.best = Math.max(S.best, S.streak);
+  const inPrac = !!practiceQueue;
+  let gain = 0;
+  const wasSolved = S.solved[activeCase.idx];
+
+  if (!inPrac && !wasSolved) {
+    const base = activeCase.boss ? 200 : 100;
+    const tb = S.timerOn ? Math.max(0, Math.round(50 * (tLeft / (activeCase.boss ? 90 : 60)))) : 15;
+    const pen = $('#cFb').dataset.hint ? 0.5 : 1;
+    gain = Math.round((base + tb) * combo() * pen);
+    S.pts += gain;
+    S.xp += gain;
+    S.solved[activeCase.idx] = true;
+    if (activeCase.boss) badge('boss');
+  }
+
+  badge('first');
+  if (S.streak >= 3) badge('s3');
+  if (S.streak >= 5) badge('s5');
+  if (S.streak >= 10) badge('s10');
+  if (secs < 12) badge('fast');
+  if (S.pts >= 1200) badge('rich');
+  if (doneCount() >= 30) badge('allboss');
+
+  $('#cFb').innerHTML = `<div class="fb ok">
+    <h3 style="color:var(--lm);margin-top:0">✅ VALIDADO ${gain ? `· +${gain} pts` : ''} ${combo() > 1 ? `· combo x${combo()}` : ''}</h3>
+    <p class="mono"><strong>Respuesta:</strong> ${esc(activeCase.okText)} · ${esc(activeCase.exp)}</p>
+    <div class="row" style="margin-top:10px">
+      <button type="button" class="btn pri" onclick="next()">Siguiente →</button>
+      <button type="button" class="btn gh" onclick="showMap()">🗺️ Mapa</button>
+    </div></div>`;
+  hud();
+}
+
+function fail(why) {
+  locked = true;
+  clearInterval(TMR);
+  sfx.bad();
+  if (!S.stats[activeCase.area]) S.stats[activeCase.area] = { n: 0, ok: 0 };
+  S.stats[activeCase.area].n++;
+  S.streak = 0;
+  if (!S.wrong.some(w => w.idx === activeCase.idx)) {
+    S.wrong.push({ idx: activeCase.idx, a: activeCase.area, p: activeCase.eq, ok: activeCase.okText, why });
+  }
+  if (!practiceQueue) {
+    areaFails++;
+    S.areaPerfectFlag = false;
+    S.lives = Math.max(1, S.lives - 1);
+  }
+  $('#brLives').textContent = practiceQueue ? '(Modo Repaso)' : '· Vidas restantes: ' + S.lives + ' ♥';
+  $('#brWhy').textContent = why;
+  $('#brHint').textContent = activeCase.hint;
+  $('#breach').classList.add('on');
+  hud();
+}
+
+function purge() {
+  $('#breach').classList.remove('on');
+  startCase(activeCase ? activeCase.idx : nextUnsolvedIndex());
+}
+
+function grantAreaReward(areaId) {
+  if (S.areaRewarded[areaId]) return;
+  S.areaRewarded[areaId] = true;
+  const area = AREAS[areaId];
+  S.lives = Math.min(S.max, S.lives + 1);
+  S.pts += 200;
+  S.xp += 200;
+  Object.entries(area.gift).forEach(([k, val]) => {
+    S.items[k] = (S.items[k] || 0) + val;
+  });
+  badge('zone');
+  if (S.areaPerfectFlag && areaFails === 0) badge('perfect');
+  if (S.lives === 1) badge('surv');
+  areaFails = 0;
+  S.areaPerfectFlag = true;
+  sfx.lvl();
+  $('#rwTitle').textContent = `🎉 ÁREA 0${areaId + 1} · ${area.n} COMPLETADA`;
+  $('#rwBody').innerHTML = `
+    <p class="mut">Recompensas entregadas automáticamente al avanzar:</p>
+    <ul class="mut" style="padding-left:18px;line-height:1.75">
+      <li><strong>+1 ♥</strong> (Vidas actuales: ${S.lives}/${S.max})</li>
+      <li><strong>+200 pts</strong> · Rango actual: <strong>${rank()}</strong></li>
+      <li><strong>Ítems gratis:</strong> ${esc(area.giftText)}</li>
+    </ul>`;
+  open_('mReward');
+}
+
+function next() {
+  if (practiceQueue) {
+    practiceQueue.i++;
+    if (practiceQueue.i >= practiceQueue.list.length) {
+      practiceQueue = null;
+      toast('🏋️ Repaso terminado', 'info');
+      showMap();
+      return;
+    }
+    startCase(practiceQueue.list[practiceQueue.i]);
+    return;
+  }
+
+  const areaId = activeCase.area;
+  const areaCompleted = S.solved.slice(areaId * 5, areaId * 5 + 5).every(Boolean);
+  if (areaCompleted) {
+    grantAreaReward(areaId);
+  }
+
+  const total = doneCount();
+  if (total >= 30) {
+    hud();
+    showVault();
+    return;
+  }
+
+  hud();
+  showMap();
+}
+
+function useItem(k) {
+  if (locked || S.items[k] <= 0) { toast('⚠️ Sin unidades disponibles', 'warn'); return; }
+  if (k === 'hint') {
+    $('#cFb').dataset.hint = '1';
+    $('#cFb').innerHTML = `<div class="fb"><h3 style="margin-top:0">💡 Pista</h3><p class="mono">${esc(activeCase.hint)}</p></div>`;
+  }
+  if (k === 'fifty') {
+    const w = sh(activeCase.opts.map((o, i) => i).filter(i => !activeCase.opts[i].ok)).slice(0, 2);
+    w.forEach(i => { const btn = $$('#cOpts .opt')[i]; if (btn) btn.classList.add('gone'); });
+  }
+  if (k === 'freeze') { frozen = true; toast('🧊 Tiempo congelado', 'info'); }
+  if (k === 'skip') {
+    S.items[k]--;
+    hud();
+    locked = true;
+    clearInterval(TMR);
+    S.solved[activeCase.idx] = true;
+    next();
+    return;
+  }
+  S.items[k]--;
+  hud();
+}
+
+function badge(id) {
+  if (S.badges.includes(id)) return;
+  S.badges.push(id);
+  const b = BADGES.find(x => x.id === id);
+  if (b) toast(`🏅 Logro: ${b.n}`);
+  save();
+}
+
+function renderBadges() {
+  $('#badgeList').innerHTML = BADGES.map(b => `
+    <div class="badge ${S.badges.includes(b.id) ? '' : 'off'}"><span class="i">${b.i}</span><div><b>${b.n}</b><div class="mut">${b.d}</div></div></div>`).join('');
+}
+
+function training() {
+  if (!S.wrong.length) { toast('🏋️ Sin errores registrados aún', 'info'); return; }
+  practiceQueue = { list: sh(S.wrong.map(w => w.idx)), i: 0 };
+  startCase(practiceQueue.list[0]);
+}
+
+const VK = [
+  { q: 'Clave I · −4x ≥ 12 al dividir entre −4:', o: ['x ≥ −3', 'x ≤ −3 (se invierte)', 'x ≤ 3'], a: 1 },
+  { q: 'Clave II · Soluciones reales de x² = 81:', o: ['Solo x = 9', 'x = 9 y x = −9', 'Solo x = −9'], a: 1 },
+  { q: 'Clave III · Valor prohibido en (x+1)/(x−5):', o: ['x = 5', 'x = −1', 'x = 0'], a: 0 }
+];
+
+function showVault() {
+  clearInterval(TMR);
+  $('#vaultKeys').innerHTML = VK.map((k, i) => `
+    <div class="card"><h4>${esc(k.q)}</h4>
+      <select id="vk${i}"><option value="-1">Selecciona...</option>${k.o.map((o, j) => `<option value="${j}">${esc(o)}</option>`).join('')}</select>
+    </div>`).join('');
+  $('#vaultFb').innerHTML = '';
+  screen_('scr-vault');
+}
+
+function openVault() {
+  const bad = VK.map((k, i) => +$('#vk' + i).value !== k.a ? i + 1 : null).filter(Boolean);
+  if (bad.length) {
+    sfx.bad();
+    $('#vaultFb').innerHTML = `<div class="fb bad"><b>🔒 Claves incorrectas: ${bad.join(', ')}</b>. Revisa signos en inecuaciones, raíces de x² y denominadores.</div>`;
+    return;
+  }
+  S.vaultOpen = true;
+  badge('vault');
+  sfx.lvl();
+  showCert();
+}
+
+function showCert() {
+  const vals = Object.values(S.stats || {});
+  const tot = vals.reduce((a, s) => a + s.n, 0);
+  const ok = vals.reduce((a, s) => a + s.ok, 0);
+  const acc = tot ? Math.round(ok / tot * 100) : 100;
+  $('#certBox').innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center">
+      <div><div class="folio">UNIVERSIDAD CONTINENTAL · MATEMÁTICA BÁSICA</div>
+      <h2 style="margin:.2em 0">CERTIFICADO DE INVESTIGACIÓN ALGEBRAICA</h2>
+      <div class="folio">ARCHIVO CERO · ODS 4: EDUCACIÓN DE CALIDAD</div></div>
+      <div class="seal">ODS 4<br>PA3</div>
+    </div>
+    <hr style="border:none;border-top:2px solid #0b3b5c;margin:14px 0">
+    <p>Se acredita que <b>${esc(S.name)}</b> (${esc(S.course)}) completó la investigación algebraica en las 6 áreas.</p>
+    <table style="margin:12px 0;color:#111">
+      <tr><th>Casos</th><th>Puntaje</th><th>Precisión</th><th>Mejor racha</th><th>Rango</th></tr>
+      <tr><td>${doneCount()}/30</td><td>${S.pts} pts</td><td>${acc}%</td><td>${S.best}🔥</td><td>${rank()}</td></tr>
+    </table>
+    <p class="folio">Emitido el ${new Date().toLocaleDateString('es-PE')} · Logros: ${S.badges.length}/${BADGES.length}</p>`;
+  screen_('scr-cert');
+  hud();
+}
+
+function showStats() {
+  clearInterval(TMR);
+  const vals = Object.values(S.stats || {});
+  const tot = vals.reduce((a, s) => a + s.n, 0);
+  const ok = vals.reduce((a, s) => a + s.ok, 0);
+  const acc = tot ? Math.round(ok / tot * 100) : 0;
+  $('#statsBody').innerHTML = `
+    <div class="grid g3">
+      <div class="card"><h3>${doneCount()}/30</h3><p class="mut">Casos completados</p></div>
+      <div class="card"><h3>${acc}%</h3><p class="mut">Precisión (${ok}/${tot})</p></div>
+      <div class="card"><h3>${S.pts} pts</h3><p class="mut">Rango: ${rank()}</p></div>
+    </div>
+    <h3>Dominio por área</h3>
+    ${AREAS.map((a, i) => {
+      const s = S.stats[i] || { n: 0, ok: 0 };
+      const p = s.n ? Math.round(s.ok / s.n * 100) : 0;
+      return `<div style="margin:8px 0"><div class="row sp"><span class="mono">${a.i} 0${i + 1} ${a.n}</span><span class="mono">${p}% (${s.ok}/${s.n})</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`;
+    }).join('')}
+    <div class="row" style="margin-top:14px">
+      <button type="button" class="btn gh" onclick="training()">🏋️ Practicar errores</button>
+    </div>`;
+  screen_('scr-stats');
+}
+
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') $$('.modal.on').forEach(m => m.classList.remove('on'));
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if ($('#scr-case').classList.contains('on')) {
+    if (['1', '2', '3', '4'].includes(e.key) && !locked) answer(+e.key - 1);
+    if (e.key === 'Enter' && locked) $('#breach').classList.contains('on') ? purge() : next();
+  }
+});
+
+(function init() {
+  S = fresh();
+  const sv = load();
+  if (sv && sv.started) {
+    S = Object.assign(fresh(), sv);
+    if (!Array.isArray(S.solved) || S.solved.length !== 30) S.solved = Array(30).fill(false);
+    if (!Array.isArray(S.areaRewarded) || S.areaRewarded.length !== 6) S.areaRewarded = Array(6).fill(false);
+    $('#iName').value = S.name;
+    $('#iCourse').value = S.course;
+    $('#btnCont').style.display = '';
+  }
+  applyPrefs();
+  renderSet();
+  hud();
+})();
+</script>
+</body>
+</html>
