@@ -46,6 +46,11 @@ h3{font-size:.98rem;color:var(--am);margin:.7em 0 .28em}
 }
 .card{padding:14px;border-radius:12px;background:var(--card)}
 .panel.cut{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+.dedication-box{
+  margin-top:16px;padding:14px 16px;border-radius:12px;
+  background:rgba(8,16,28,.88);border:1px solid var(--line);border-left:4px solid var(--am);
+}
+.dedication-box p{margin:4px 0}
 .tag{
   display:inline-block;font-family:var(--mono);font-size:.7rem;padding:3px 10px;border-radius:99px;
   border:1px solid var(--line);color:var(--cy);background:rgba(0,240,255,.09);font-weight:700;
@@ -278,7 +283,7 @@ footer{
     <div class="panel cut">
       <span class="tag lm">ODS 4: EDUCACIÓN DE CALIDAD • MAPA INTERACTIVO</span>
       <h1>Archivo Cero: Investigación Algebraica</h1>
-      <p class="mut">Producto Académico N° 03 · Matemática Básica · 6 Áreas · 30 Ejercicios Simples · Bóveda Núcleo</p>
+      <p class="mut">Producto Académico 3 · Matemática Básica · 6 Áreas · 30 Ejercicios Simples · Bóveda Núcleo</p>
       <p>
         Avanza con tu agente por las <strong>6 áreas</strong> resolviendo <strong>30 ejercicios directos</strong>.
         Al completar cada zona recibirás <strong>ítems tácticos gratuitos</strong>, <strong>+1 vida</strong> y <strong>+200 pts</strong>.
@@ -287,7 +292,7 @@ footer{
       <div class="grid g2" style="margin:16px 0">
         <div>
           <label for="iName">Nombre o equipo del agente</label>
-          <input id="iName" placeholder="Ej.: Agente Yeison Sullo" maxlength="40">
+          <input id="iName" placeholder="Ej.: Yeison Alexander Sullo Meza" maxlength="40">
         </div>
         <div>
           <label for="iCourse">Curso / Sección</label>
@@ -312,6 +317,17 @@ footer{
           <h3>🔓 Bóveda y Certificado</h3>
           <p class="mut">Resuelve las 3 claves finales al completar los 30 casos para obtener tu certificado.</p>
         </div>
+      </div>
+
+      <div class="dedication-box" aria-label="Dedicatoria académica">
+        <span class="tag am">DEDICATORIA • PRODUCTO ACADÉMICO 3</span>
+        <p class="mono" style="margin-top:8px;color:#fff"><strong>Profesora:</strong> Leonor Juana del Rocio Gonzales Oporto</p>
+        <p class="mut" style="margin-top:6px"><strong>Trabajo realizado por:</strong></p>
+        <ul class="mut" style="margin:4px 0 0;padding-left:18px;line-height:1.7">
+          <li>Yeison Alexander Sullo Meza</li>
+          <li>Estudiante de Ingeniería Industrial</li>
+          <li>Universidad Continental</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -494,7 +510,7 @@ footer{
 </div>
 
 <footer>
-  Producto Académico N° 03 • Matemática Básica • Archivo Cero • ODS 4: Educación de Calidad
+  Producto Académico 3 · Prof. Leonor Juana del Rocio Gonzales Oporto · Yeison Alexander Sullo Meza — Ingeniería Industrial · Universidad Continental
 </footer>
 
 <script>
@@ -600,7 +616,7 @@ let AC = null;
 
 function fresh() {
   return {
-    name: 'Agente', course: 'Matemática Básica', pts: 0, xp: 0, lives: 5, max: 5,
+    name: 'Yeison Alexander Sullo Meza', course: 'Matemática Básica', pts: 0, xp: 0, lives: 5, max: 5,
     streak: 0, best: 0, solved: Array(30).fill(false), areaRewarded: Array(6).fill(false),
     items: { fifty: 2, hint: 2, freeze: 1, skip: 1 },
     badges: [], stats: { 0: { n: 0, ok: 0 }, 1: { n: 0, ok: 0 }, 2: { n: 0, ok: 0 }, 3: { n: 0, ok: 0 }, 4: { n: 0, ok: 0 }, 5: { n: 0, ok: 0 } },
@@ -748,7 +764,7 @@ function startMission() {
   const n = $('#iName').value.trim(), c = $('#iCourse').value.trim();
   const prefs = S ? { sound: S.sound, motion: S.motion, contrast: S.contrast, timerOn: S.timerOn, fs: S.fs } : {};
   S = Object.assign(fresh(), prefs);
-  S.name = n || 'Agente';
+  S.name = n || 'Yeison Alexander Sullo Meza';
   S.course = c || 'Matemática Básica';
   S.started = true;
   areaFails = 0;
@@ -1107,13 +1123,14 @@ function showCert() {
   const acc = tot ? Math.round(ok / tot * 100) : 100;
   $('#certBox').innerHTML = `
     <div style="display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center">
-      <div><div class="folio">UNIVERSIDAD CONTINENTAL · MATEMÁTICA BÁSICA</div>
+      <div><div class="folio">UNIVERSIDAD CONTINENTAL · INGENIERÍA INDUSTRIAL · PRODUCTO ACADÉMICO 3</div>
       <h2 style="margin:.2em 0">CERTIFICADO DE INVESTIGACIÓN ALGEBRAICA</h2>
-      <div class="folio">ARCHIVO CERO · ODS 4: EDUCACIÓN DE CALIDAD</div></div>
+      <div class="folio">PROFESORA: LEONOR JUANA DEL ROCIO GONZALES OPORTO · ODS 4</div></div>
       <div class="seal">ODS 4<br>PA3</div>
     </div>
     <hr style="border:none;border-top:2px solid #0b3b5c;margin:14px 0">
     <p>Se acredita que <b>${esc(S.name)}</b> (${esc(S.course)}) completó la investigación algebraica en las 6 áreas.</p>
+    <p style="font-size:.9rem;color:#333"><b>Autoría:</b> Yeison Alexander Sullo Meza · Estudiante de Ingeniería Industrial · Universidad Continental.</p>
     <table style="margin:12px 0;color:#111">
       <tr><th>Casos</th><th>Puntaje</th><th>Precisión</th><th>Mejor racha</th><th>Rango</th></tr>
       <tr><td>${doneCount()}/30</td><td>${S.pts} pts</td><td>${acc}%</td><td>${S.best}🔥</td><td>${rank()}</td></tr>
@@ -1166,6 +1183,9 @@ addEventListener('keydown', e => {
     $('#iName').value = S.name;
     $('#iCourse').value = S.course;
     $('#btnCont').style.display = '';
+  } else {
+    $('#iName').value = S.name;
+    $('#iCourse').value = S.course;
   }
   applyPrefs();
   renderSet();
